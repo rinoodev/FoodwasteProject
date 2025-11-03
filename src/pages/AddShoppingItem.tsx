@@ -4,12 +4,12 @@ import PageHeader from "../components/PageHeader";
 import InputField from "../components/InputField";
 import SelectField from "../components/SelectField";
 import axios from "axios";
+import { useNavigate, useParams } from "react-router-dom";
 
 interface AddShoppingItemProps {
   onBack: () => void;
   onOpenProfile: () => void;
   onOpenNotifications: () => void;
-  itemId?: number; // untuk edit mode
 }
 
 const BASE_URL = "http://fajarseptianto.my.id/api/items/item";
@@ -18,15 +18,17 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
   onBack,
   onOpenProfile,
   onOpenNotifications,
-  itemId,
 }) => {
-  const isEditMode = !!itemId;
+  const { id } = useParams<{ id: string }>(); // ✅ Gunakan destructuring
+  const isEditMode = !!id; // ✅ Gunakan id dari URL params
+
+  const navigate = useNavigate();
 
   const [item, setItem] = useState({
     name: "",
     weight: "",
     price: "",
-    unit: "kilogram",
+    unit: "kilogram", // ✅ Default value
   });
 
   const [loading, setLoading] = useState(isEditMode);
@@ -59,7 +61,7 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
     }
   }, [isEditMode, itemId]);
 
-  // 🔹 Handle input
+  // ✅ HANDLE INPUT
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
@@ -70,6 +72,13 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
   // 🔹 Submit form (Create / Update)
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    // ✅ VALIDASI INPUT
+    if (!item.name.trim() || !item.weight || !item.price) {
+      alert("Harap isi semua field yang wajib!");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -89,23 +98,31 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
     }
   };
 
+  // ✅ LOADING STATE
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500">
-        Memuat data item...
+      <div className="p-5 w-full max-w-md mx-auto">
+        <AppHeader onOpenProfile={profile} onOpenNotifications={notification} />
+        <PageHeader
+          title={isEditMode ? "Edit Belanjaan" : "Tambah Belanjaan"}
+          onBack={back}
+        />
+        <div className="flex items-center justify-center h-64 text-gray-500">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-2"></div>
+            Memuat data item...
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="p-5 w-full max-w-md mx-auto">
-      <AppHeader
-        onOpenProfile={onOpenProfile}
-        onOpenNotifications={onOpenNotifications}
-      />
+      <AppHeader onOpenProfile={profile} onOpenNotifications={notification} />
       <PageHeader
         title={isEditMode ? "Edit Belanjaan" : "Tambah Belanjaan"}
-        onBack={onBack}
+        onBack={back}
       />
 
       <form onSubmit={handleSubmit} className="space-y-6 w-full mt-8">
@@ -114,6 +131,7 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
           id="name"
           value={item.name}
           onChange={handleChange}
+          placeholder="Contoh: Beras, Gula, Minyak Goreng"
           required
         />
 
@@ -124,6 +142,9 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
             type="number"
             value={item.weight}
             onChange={handleChange}
+            placeholder="0"
+            min="0"
+            step="0.1"
             required
           />
           <SelectField
@@ -131,7 +152,9 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
             id="unit"
             value={item.unit}
             onChange={handleChange}
+            required
           >
+            <option value="">Pilih Satuan</option>
             <option value="kilogram">Kilogram</option>
             <option value="gram">Gram</option>
             <option value="liter">Liter</option>
@@ -145,14 +168,15 @@ const AddShoppingItem: React.FC<AddShoppingItemProps> = ({
           type="number"
           value={item.price}
           onChange={handleChange}
-          placeholder="contoh: 15000"
+          placeholder="Contoh: 15000"
+          min="0"
           required
         />
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105 disabled:bg-emerald-400 disabled:cursor-wait"
+          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all duration-200 disabled:bg-emerald-400 disabled:cursor-not-allowed disabled:transform-none"
         >
           {isSubmitting
             ? "Menyimpan..."
